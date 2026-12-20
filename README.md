@@ -4,7 +4,7 @@
 
 A small 3D browser game about the most stressful thing in youth basketball: stepping up to the free-throw line with 0.0 seconds on the clock, down by one, while the parents in the stands won't stop shouting. The rival parents mock you. Your own parents "help" (which is worse). If your pressure meter hits 100%, you ask to be subbed out and run to the bench.
 
-Play it: **https://magi-cc.github.io/pressure/** *(coming soon)*
+Play it: **https://magi-cc.github.io/pressure/**
 
 The game is in Catalan. More languages may come later.
 
