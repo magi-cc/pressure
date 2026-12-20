@@ -189,10 +189,14 @@ class Spectator {
   }
 }
 
+const _v = new THREE.Vector3();
+
 export class Crowd {
   constructor(seats, court) {
     this.group = new THREE.Group();
     this.list = [];
+    this.timers = new Set();
+    this.camera = null;
     this.mode = 'idle';
     let seed = court.id.split('').reduce((a, c) => a + c.charCodeAt(0), 7);
     const rng = () => {
@@ -229,10 +233,22 @@ export class Crowd {
     let pool = this.list.filter((s) => s.team === team && s.gender === gender);
     if (!pool.length) pool = this.list.filter((s) => s.team === team);
     if (!pool.length) return null;
-    // preferim els que es veuen més (fons i primeres files)
-    const visible = pool.filter((s) => s.zone === 'baseline' || s.base.z < 3);
+    // preferim els que surten a pantalla, lluny de les vores (la bafarada ha de cabre)
+    let visible = pool.filter((s) => this.onScreen(s));
+    if (!visible.length) visible = pool.filter((s) => s.zone === 'baseline' || s.base.z < 3);
     const from = visible.length ? visible : pool;
     return from[Math.floor(Math.random() * from.length)];
+  }
+
+  onScreen(s) {
+    if (!this.camera || !s.head) return true;
+    s.head.getWorldPosition(_v).project(this.camera);
+    return _v.z < 1 && Math.abs(_v.x) < 0.62 && _v.y > -0.5 && _v.y < 0.5;
+  }
+
+  clearTimers() {
+    for (const id of this.timers) clearTimeout(id);
+    this.timers.clear();
   }
 
   react(kind) {
@@ -244,7 +260,11 @@ export class Crowd {
       else if (kind === 'airball') a = mine ? 'facepalm' : Math.random() < 0.6 ? 'cheer' : 'wave';
       else if (kind === 'miss') a = mine ? 'facepalm' : 'cheer';
       else if (kind === 'flee') a = mine ? 'facepalm' : 'wave';
-      setTimeout(() => s.act(a, 1.8 + Math.random() * 0.8), delay * 1000);
+      const id = setTimeout(() => {
+        this.timers.delete(id);
+        s.act(a, 1.8 + Math.random() * 0.8);
+      }, delay * 1000);
+      this.timers.add(id);
     }
   }
 

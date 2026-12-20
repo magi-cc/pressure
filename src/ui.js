@@ -226,7 +226,9 @@ export class UI {
           y = (-v.y * 0.5 + 0.5) * H;
         }
       }
-      x = Math.max(90, Math.min(W - 90, x));
+      // la bafarada sencera ha de cabre a la pantalla (mesurem l'amplada real)
+      const half = (b.w ||= b.el.offsetWidth) / 2 + 8;
+      x = Math.max(half, Math.min(W - half, x));
       y = Math.max(150, Math.min(H - 180, y));
       b.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
       b.el.style.opacity = Math.min(1, b.ttl * 3);
@@ -336,20 +338,20 @@ async function drawCard(d) {
 
   // nota
   g.save();
-  g.translate(W - 190, 400);
+  g.translate(W - 185, 385);
   g.rotate(-0.12);
   g.strokeStyle = '#b3261e';
   g.lineWidth = 10;
   g.beginPath();
-  g.arc(0, 0, 125, 0, Math.PI * 2);
+  g.arc(0, 0, 108, 0, Math.PI * 2);
   g.stroke();
   g.fillStyle = '#b3261e';
-  g.font = F(800, d.grade.length > 1 ? 130 : 165);
+  g.font = F(800, d.grade.length > 1 ? 112 : 142);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText(d.grade, 0, 8);
   g.font = F(700, 30);
-  g.fillText(t("card.grade").toUpperCase(), 0, 92);
+  g.fillText(t("card.grade").toUpperCase(), 0, 80);
   g.restore();
 
   // files

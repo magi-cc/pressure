@@ -341,9 +341,20 @@ export function buildArena(court, renderer) {
   for (const side of [-1, 1]) for (let z = -10; z <= 18; z += 3.4) mesh(box(0.05, 1.4, 2.4), glass, side * (ROOM.halfW - 0.06), 8.3, z, group);
 
   // pancarta amb el nom de la pista
-  const banner = new THREE.Mesh(new THREE.PlaneGeometry(13, 1.3), new THREE.MeshBasicMaterial({ map: textTexture(court.name.toUpperCase(), { bg: '#14161b' }) }));
-  banner.position.set(0, 5.6, ROOM.zMin + 0.08);
-  group.add(banner);
+  // dues pancartes, una a cada costat del tauler (si n'hi ha una al mig, el tauler la tapa)
+  const bannerFont = '800 120px "Barlow Condensed", sans-serif';
+  const banners = [
+    { text: court.name.toUpperCase(), bg: '#14161b', fg: '#ffffff', x: -6.6 },
+    { text: court.town.toUpperCase(), bg: court.rivalColor, fg: court.rivalAccent, x: 6.6 },
+  ];
+  for (const b of banners) {
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.8, 1.2),
+      new THREE.MeshBasicMaterial({ map: textTexture(b.text, { w: 1300, h: 200, bg: b.bg, fg: b.fg, font: bannerFont }) }),
+    );
+    banner.position.set(b.x, 5.6, ROOM.zMin + 0.08);
+    group.add(banner);
+  }
   const sign = new THREE.Mesh(
     new THREE.PlaneGeometry(4.2, 0.7),
     new THREE.MeshBasicMaterial({ map: textTexture('SILENCI EN ELS TIRS LLIURES, SI US PLAU', { w: 1024, h: 170, bg: '#f2efe6', fg: '#b3261e', font: '800 70px "Barlow Condensed", sans-serif' }) }),

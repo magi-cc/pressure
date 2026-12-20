@@ -3,11 +3,14 @@
  * Teclat: ESPAI mantingut carrega, ← → apunta, R mantingut respira.
  */
 export class Input {
-  constructor(target, { onShoot, onBreathe, onAnyInput }) {
+  constructor(target, { onShoot, onBreathe, onAnyInput, onPress }) {
     this.target = target;
     this.onShoot = onShoot;
     this.onBreathe = onBreathe;
     this.onAnyInput = onAnyInput;
+    this.onPress = onPress;
+    this.left = false;
+    this.right = false;
     this.enabled = false;
     this.charging = false;
     this.power = 0;
@@ -38,6 +41,7 @@ export class Input {
     this.charging = true;
     this.power = 0;
     this.aim = 0;
+    this.onPress?.();
     e.preventDefault();
   }
 
@@ -67,7 +71,7 @@ export class Input {
     this.charging = false;
     this.pointerId = null;
     this.keyCharge = false;
-    if (this.enabled && p > 0.06) this.onShoot(p, this.aim);
+    if (this.enabled && p > 0.15) this.onShoot(p, this.aim);
     this.power = 0;
   }
 
@@ -80,6 +84,8 @@ export class Input {
 
   key(e, down) {
     if (e.repeat) return;
+    const game = e.code === 'Space' || e.code === 'KeyR' || e.code === 'ArrowLeft' || e.code === 'ArrowRight';
+    if (!game) return;
     if (down) this.onAnyInput?.();
     if (e.code === 'Space') {
       e.preventDefault();
@@ -87,12 +93,13 @@ export class Input {
         this.keyCharge = true;
         this.charging = true;
         this.power = 0;
-        this.aim = 0;
+        this.onPress?.();
       } else if (!down && this.keyCharge) this.release();
     } else if (e.code === 'KeyR') {
       this.setBreathing(down);
     } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
-      this.arrow = down ? (e.code === 'ArrowLeft' ? -1 : 1) : 0;
+      if (e.code === 'ArrowLeft') this.left = down;
+      else this.right = down;
     }
   }
 
@@ -100,7 +107,8 @@ export class Input {
   update(dt) {
     if (this.keyCharge && this.charging) {
       this.power = Math.min(1, this.power + dt * 0.55);
-      if (this.arrow) this.aim = Math.max(-1, Math.min(1, this.aim + this.arrow * dt * 0.8));
+      const arrow = (this.right ? 1 : 0) - (this.left ? 1 : 0);
+      if (arrow) this.aim = Math.max(-1, Math.min(1, this.aim + arrow * dt * 0.8));
     }
   }
 

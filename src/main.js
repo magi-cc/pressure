@@ -15,7 +15,7 @@ import { UI, bestGrades, saveBest } from './ui.js';
 
 const HOME0 = 48;
 const AWAY0 = 49;
-const CAM_BASE = new THREE.Vector3(0, 2.25, 8.2);
+const CAM_BASE = new THREE.Vector3(0, 2.3, 8.7);
 const CAM_LOOK = new THREE.Vector3(0, 2.55, 0);
 const deg = THREE.MathUtils.degToRad;
 const clamp = THREE.MathUtils.clamp;
@@ -38,11 +38,12 @@ const ball = new Ball();
 scene.add(ball.mesh);
 
 const dots = new THREE.Group();
-const dotGeo = new THREE.SphereGeometry(0.035, 8, 6);
-const dotMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.85, depthWrite: false });
+const dotGeo = new THREE.SphereGeometry(0.024, 8, 6);
+const dotMat = new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.6, depthWrite: false });
 const dotPts = [];
-for (let i = 0; i < 12; i++) {
+for (let i = 0; i < 8; i++) {
   const d = new THREE.Mesh(dotGeo, dotMat);
+  d.scale.setScalar(1 - i * 0.08);
   dots.add(d);
   dotPts.push(d.position);
 }
@@ -71,6 +72,7 @@ function loadCourt(i) {
   arena = buildArena(court, renderer);
   scene.add(arena.group);
   crowd = new Crowd(arena.seats, court);
+  crowd.camera = camera;
   scene.add(crowd.group);
   scene.background = new THREE.Color(court.background);
   renderer.toneMappingExposure = court.exposure ?? 1.05;
@@ -88,6 +90,7 @@ const input = new Input(canvas, {
     audio.ensure();
     if (state === 'aim' && G && !G.clockStarted) G.clockStarted = true;
   },
+  onPress: () => ui.hideHint(),
 });
 ui.bindControls({
   onBreathe: (on) => {
@@ -102,8 +105,25 @@ ui.bindControls({
   muted: audio.muted,
 });
 
+// ---------- temporitzadors (es cancel·len en reiniciar o tornar al menú) ----------
+const timers = new Set();
+function later(fn, ms) {
+  const id = setTimeout(() => {
+    timers.delete(id);
+    fn();
+  }, ms);
+  timers.add(id);
+}
+function clearTimers() {
+  for (const id of timers) clearTimeout(id);
+  timers.clear();
+  crowd?.clearTimers();
+}
+
 // ---------- flux ----------
 function showTitle() {
+  clearTimers();
+  ui.clearBubbles();
   state = 'title';
   ui.showTitle(COURTS, courtIndex, bestGrades(), {
     onSelect: (i) => {
@@ -115,6 +135,7 @@ function showTitle() {
 }
 
 function startGame(i) {
+  clearTimers();
   audio.ensure();
   if (i !== courtIndex || !arena) loadCourt(i);
   pressure = new Pressure(court);
@@ -216,13 +237,13 @@ function resolve(outcome) {
     pressure.add(SPIKES.make);
     crowd.react('make');
     audio.cheer(0.8);
-    setTimeout(() => say(pickLine('make')), 250);
+    later(() => say(pickLine('make')), 250);
   } else if (outcome === 'miss') {
     pressure.add(SPIKES.rim);
     ui.toast(t('miss'), 'bad');
     crowd.react('miss');
     audio.groan();
-    setTimeout(() => say(pickLine('miss_rim')), 250);
+    later(() => say(pickLine('miss_rim')), 250);
   } else if (outcome === 'airball') {
     G.airballs++;
     pressure.add(SPIKES.airball);
@@ -230,7 +251,7 @@ function resolve(outcome) {
     crowd.react('airball');
     audio.groan();
     audio.cheer(0.6);
-    setTimeout(() => say(pickLine('airball')), 250);
+    later(() => say(pickLine('airball')), 250);
   } else if (outcome === 'violation') {
     G.violations++;
     pressure.add(SPIKES.violation);
@@ -238,7 +259,7 @@ function resolve(outcome) {
     ui.toast(t('violation'), 'info', 1800);
     crowd.react('miss');
     say(pickLine('violation', (l) => l.who === 'ref'));
-    setTimeout(() => state !== 'title' && say(pickLine('violation', (l) => l.who !== 'ref')), 1300);
+    later(() => say(pickLine('violation', (l) => l.who !== 'ref')), 1300);
   }
   setState('outcome');
 }
@@ -278,7 +299,7 @@ function finish() {
   saveBest(court.id, data.grade);
   state = 'result';
   stateT = 0;
-  setTimeout(
+  later(
     () =>
       ui.showResult(data, {
         hasNext: courtIndex < COURTS.length - 1,
@@ -467,7 +488,7 @@ function resize() {
   renderer.setSize(W, H);
   camera.aspect = W / H;
   const portrait = camera.aspect < 0.9;
-  CAM_BASE.set(0, portrait ? 2.45 : 2.25, portrait ? 9.6 : 8.2);
+  CAM_BASE.set(0, portrait ? 2.45 : 2.3, portrait ? 9.6 : 8.7);
   CAM_LOOK.set(0, portrait ? 2.1 : 2.55, 0);
   const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(deg(23)) / camera.aspect));
   camera.fov = clamp(v, 32, 62);
@@ -476,9 +497,11 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-const clock = new THREE.Clock();
-renderer.setAnimationLoop(() => {
-  const dt = Math.min(clock.getDelta(), 0.05);
+const timer = new THREE.Timer();
+timer.connect(document);
+renderer.setAnimationLoop((t) => {
+  timer.update(t);
+  const dt = Math.min(timer.getDelta(), 0.05);
   time += dt;
   update(dt);
   renderer.render(scene, camera);
@@ -494,5 +517,5 @@ if (!document.fonts) {
   loadCourt(0);
   showTitle();
 }
-// per a proves des de la consola
-window.__pressure = { shoot, startGame,  get state() { return state; }, get pressure() { return pressure; }, get G() { return G; }, ball, HOOP };
+// per a proves des de la consola (només en desenvolupament)
+if (import.meta.env.DEV) window.__pressure = { shoot, startGame,  get state() { return state; }, get pressure() { return pressure; }, get G() { return G; }, ball, HOOP };
