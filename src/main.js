@@ -63,6 +63,20 @@ let stateT = 0;
 let time = 0;
 const look = CAM_LOOK.clone();
 
+// el teu jugador: dorsal triat a l'atzar la primera vegada i sempre el mateix (desat al navegador)
+const DORSAL = (() => {
+  try {
+    let d = localStorage.getItem('pressure.dorsal');
+    if (!d) {
+      d = Math.random() < 0.04 ? '00' : String(Math.floor(Math.random() * 100));
+      localStorage.setItem('pressure.dorsal', d);
+    }
+    return d;
+  } catch {
+    return '7';
+  }
+})();
+
 function loadCourt(id, level) {
   courtKey = `${id}:${level}`;
   court = courtAt(id, level, COURTS.length);
@@ -71,7 +85,7 @@ function loadCourt(id, level) {
     scene.remove(crowd.group);
     disposeGroup(arena.group);
   }
-  arena = buildArena(court, renderer);
+  arena = buildArena(court, renderer, { dorsal: DORSAL });
   // a les pistes fàcils, la pista és teva; des del nivell Mitjà hi baixen l'àrbitre i els entrenadors
   arena.staff.group.visible = court.difficulty !== 'easy';
   scene.add(arena.group);

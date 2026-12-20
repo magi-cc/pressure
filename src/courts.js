@@ -6,7 +6,6 @@
 
 const OWN = { ownColor: '#1d5fc2', ownAccent: '#ffffff' };
 // quan el rival també vesteix de blau, el nostre equip juga amb la segona equipació
-const OWN_ALT = { ownColor: '#e8701c', ownAccent: '#ffffff' };
 
 // paletes de pista: parquet, voltant, zona, parets, sostre i fons
 const STYLES = {
@@ -29,11 +28,11 @@ const VENUES = [
   { id: 'palau-badalona', name: "Palau d'Esports de Badalona", short: 'Palau de Badalona', town: 'Badalona', address: 'C/ Alfons XIII, s/n', rivalColor: '#1b1b1d', rivalAccent: '#1f9a52', style: 'gran', hour: 16 },
   { id: 'santjoandespi', name: 'Ciutat Esportiva Joan Gamper', short: 'Sant Joan Despí', town: 'Sant Joan Despí', address: 'C/ del Sol, s/n', rivalColor: '#a50044', rivalAccent: '#1b3f8f', style: 'gris', hour: 10.75 },
   { id: 'congost', name: 'Complex Vell Congost', short: 'Congost', town: 'Manresa', address: 'Ctra. Manresa – Sant Joan de Vilatorrada, s/n', rivalColor: '#e0262b', rivalAccent: '#f4f4f4', style: 'fosc', hour: 18 },
-  { id: 'santfeliu', name: "Palau Municipal d'Esports Juan Carlos Navarro", short: 'Sant Feliu', town: 'Sant Feliu de Llobregat', address: 'C/ Santiago Rusiñol, s/n', rivalColor: '#1f6fd6', rivalAccent: '#ffffff', style: 'parquet', hour: 12, own: OWN_ALT },
+  { id: 'santfeliu', name: "Palau Municipal d'Esports Juan Carlos Navarro", short: 'Sant Feliu', town: 'Sant Feliu de Llobregat', address: 'C/ Santiago Rusiñol, s/n', rivalColor: '#1f6fd6', rivalAccent: '#ffffff', style: 'parquet', hour: 12 },
   { id: 'hospitalet', name: 'Pavelló del Centre – Marcel·lí Maneja', short: "L'Hospitalet", town: "L'Hospitalet de Llobregat", address: "C/ Digoine, cant. Riera de l'Escorxador", rivalColor: '#f2f2f2', rivalAccent: '#2b2b2b', style: 'sintetic', hour: 13.5 },
-  { id: 'serrallo', name: 'Pavelló del Serrallo', short: 'El Serrallo', town: 'Tarragona', address: 'C/ Josep Català i Rufa, s/n', rivalColor: '#1565c0', rivalAccent: '#ffffff', style: 'clar', hour: 10.5, own: OWN_ALT },
+  { id: 'serrallo', name: 'Pavelló del Serrallo', short: 'El Serrallo', town: 'Tarragona', address: 'C/ Josep Català i Rufa, s/n', rivalColor: '#1565c0', rivalAccent: '#ffffff', style: 'clar', hour: 10.5 },
   { id: 'parcclot', name: 'Nau Parc del Clot', short: 'Parc del Clot', town: 'Barcelona', address: 'C/ Llacuna, 170', rivalColor: '#1b1b1b', rivalAccent: '#d32f2f', style: 'gris', hour: 12.5 },
-  { id: 'virreiamat', name: 'Pavelló Municipal Virrei Amat', short: 'Virrei Amat', town: 'Barcelona', address: 'C/ Joan Alcover, 6', rivalColor: '#1e4fa3', rivalAccent: '#ffffff', style: 'verd', hour: 13, own: OWN_ALT },
+  { id: 'virreiamat', name: 'Pavelló Municipal Virrei Amat', short: 'Virrei Amat', town: 'Barcelona', address: 'C/ Joan Alcover, 6', rivalColor: '#1e4fa3', rivalAccent: '#ffffff', style: 'verd', hour: 13 },
   { id: 'lacolina', name: 'Pavelló La Colina', short: 'La Colina', town: 'Badalona', address: 'C/ Gran Bretanya, s/n', rivalColor: '#f2c200', rivalAccent: '#6a1b9a', style: 'blau', hour: 16 },
   { id: 'agnesgregori', name: 'Pavelló Municipal Agnès Gregori', short: 'Agnès Gregori', town: 'Lleida', address: 'C/ Baró de Maials, 117', rivalColor: '#7a1f33', rivalAccent: '#9ccc65', style: 'sintetic', hour: 16 },
   { id: 'guinardo', name: 'Poliesportiu del Guinardó', short: 'Guinardó', town: 'Barcelona', address: 'C/ Telègrafs, 31-45', rivalColor: '#c62828', rivalAccent: '#1d3f8a', style: 'parquet', hour: 15.75 },

@@ -9,6 +9,7 @@ export default {
     'Queden 0,0 segons i perdeu d’un punt. Ets a la línia de tirs lliures. Els pares de l’altre equip criden. Els del teu, també (i és pitjor). Si la pressió arriba al 100%, demanes el canvi.',
   howto_touch: 'Arrossega cap avall per carregar, de costat per apuntar i deixa anar per tirar.',
   ghost: 'arrossega i deixa anar',
+  press_space: 'ESPAI per continuar',
   staff: { coach_rival: 'Miguel · entrenador rival', coach_own: 'El teu entrenador' },
   howto_keys: 'Teclat: mantén ESPAI per carregar i deixa anar per tirar, ← → per apuntar, mantén R per respirar.',
   howto_breathe: 'Respirar baixa la pressió… però el rellotge dels 5 segons no s’atura.',

@@ -241,3 +241,5 @@ h2 { margin: 6px 0 8px; font-size: 18px; letter-spacing: 0.14em; text-transform:
 .panel.step .btns .menu { background: transparent; border: 0; text-decoration: underline; opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { #ghost.on i { animation: none; opacity: 1; } }
 .bubble .who { display: block; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; margin-bottom: 2px; }
+.kbd-hint { margin: 8px 0 0; font-size: 13px; letter-spacing: 0.05em; opacity: 0.45; text-align: center; }
+@media (pointer: coarse) { .kbd-hint { display: none; } }

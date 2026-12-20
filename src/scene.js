@@ -200,7 +200,7 @@ function buildHoop(group) {
 }
 
 /** Jugador (vist d'esquena). Retorna group i referències per animar. */
-function buildShooter(group, color) {
+function buildShooter(group, color, dorsal = '7') {
   const root = new THREE.Group();
   root.position.set(0, 0, FT_Z + 0.42);
   group.add(root);
@@ -233,8 +233,6 @@ function buildShooter(group, color) {
   g.font = '800 84px "Barlow Condensed", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  // dorsal a l'atzar (com a les lligues de formació: del 0 al 99, i algun 00)
-  const dorsal = Math.random() < 0.04 ? '00' : String(Math.floor(Math.random() * 100));
   g.font = `800 ${dorsal.length > 1 ? 76 : 84}px "Barlow Condensed", sans-serif`;
   g.fillText(dorsal, 64, 70);
   const numTex = new THREE.CanvasTexture(c);
@@ -360,7 +358,7 @@ function buildStands(group, court) {
   return seats;
 }
 
-export function buildArena(court, renderer) {
+export function buildArena(court, renderer, { dorsal } = {}) {
   const group = new THREE.Group();
 
   // terra
@@ -474,7 +472,7 @@ export function buildArena(court, renderer) {
 
   const { hoop, net } = buildHoop(group);
   const seats = buildStands(group, court);
-  const shooter = buildShooter(group, court.ownColor);
+  const shooter = buildShooter(group, court.ownColor, dorsal);
   const staff = buildStaff(group, court);
 
   // banqueta (on fuges)

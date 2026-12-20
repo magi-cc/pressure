@@ -17,7 +17,7 @@ PRESSURE moves that idea to a youth basketball court. Every level is a real spor
 ## How to play
 
 - **Touch / mouse:** press anywhere, drag **down** to charge power and **sideways** to aim, then release to shoot.
-- **Keyboard:** hold **Space** to charge and release to shoot. **← →** aim, and holding **R** makes you breathe.
+- **Keyboard:** hold **Space** to charge and release to shoot. **← →** aim, and holding **R** makes you breathe. **Space** (or **Enter**) also presses the main button on every screen (draw, play, next court, new draw), so you never need the mouse.
 - **Breathe** lowers your pressure, but the 5-second free-throw clock keeps running.
 - Pressure goes up with every shout from the stands, every miss and every 5-second violation. The higher it gets, the more your aim and power shake.
 
@@ -29,7 +29,7 @@ PRESSURE moves that idea to a youth basketball court. Every level is a real spor
 - The campaign ends when you clear all 17 courts (**champion**) or lose your last life (**eliminated**). Only then do you get the campaign report card (*Acta de la campanya*): a grade from S+ to F that you can download as a PNG or share.
 - From the *Medium* courts on, the referee and both coaches (the rival one is Miguel) step onto the court and shout nonsense of their own.
 - A row of small dots in the HUD shows the courts you've cleared and how many are left. Progress is saved in your browser.
-- The ball is inspired by the one used in Catalan youth competitions: tan-orange pebbled leather, thin black seams and blue-and-yellow lettering (no real brand logos). Your jersey number is random.
+- The ball is inspired by the one used in Catalan youth competitions: tan-orange pebbled leather, thin black seams and blue-and-yellow lettering (no real brand logos). Your player is always the same: blue kit and a jersey number drawn once and kept.
 
 ## Tech
 

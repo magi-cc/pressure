@@ -49,12 +49,32 @@ export class UI {
     this.toastEl = $('#toast', root);
     this.bubbles = [];
     this.vignette = $('#vignette', root);
+    this.shownAt = 0;
+    // teclat: ESPAI o RETORN prem el botó principal de la pantalla que es veu (sense tocar el ratolí)
+    const primary = () => {
+      if (performance.now() - this.shownAt < 450) return null; // que l'espai del darrer tir no salti la pantalla
+      for (const [screen, sel] of [['#step', '.go'], ['#result', '.new'], ['#title', '.play']]) {
+        const s = $(screen, root);
+        if (!s.hidden) return $(sel, s);
+      }
+      return null;
+    };
+    const onKey = (e) => {
+      if ((e.code !== 'Space' && e.code !== 'Enter') || !this.hud.hidden) return;
+      const btn = primary();
+      if (!btn) return;
+      e.preventDefault(); // ni scroll ni doble clic al botó que tingui el focus
+      if (e.type === 'keydown' && !e.repeat && !btn.disabled) btn.click();
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('keyup', onKey);
   }
 
   // ---------- títol ----------
   showTitle({ courts, campaign, maxLives, autoDraw }, { onDraw, onDrawTick, onDrawEnd, onPlay, onReset }) {
     const el = $('#title', this.root);
     el.hidden = false;
+    this.shownAt = performance.now();
     this.hud.hidden = true;
     $('#result', this.root).hidden = true;
     clearInterval(this.drawTimer);
@@ -336,6 +356,7 @@ export class UI {
     document.body.classList.remove('panic', 'breathing');
     const el = $('#step', this.root);
     el.hidden = false;
+    this.shownAt = performance.now();
     const diff = t('difficulty.' + d.next.difficulty);
     el.innerHTML = `
       <div class="panel step ${d.passed ? 'ok' : 'ko'}">
@@ -349,6 +370,7 @@ export class UI {
           <button class="primary go" type="button">${t(d.passed ? 'campaign.go' : 'campaign.again')}</button>
           <button class="menu" type="button">${t('btn.menu')}</button>
         </div>
+        <p class="kbd-hint">${t('press_space')}</p>
       </div>`;
     $('.go', el).addEventListener('click', onGo);
     $('.menu', el).addEventListener('click', onMenu);
@@ -363,6 +385,7 @@ export class UI {
     $('#step', this.root).hidden = true;
     const el = $('#result', this.root);
     el.hidden = false;
+    this.shownAt = performance.now();
     const canvas = await drawCard(data);
     const url = canvas.toDataURL('image/png');
     const win = data.campaign.done;
