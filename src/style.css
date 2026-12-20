@@ -171,10 +171,10 @@ h2 { margin: 6px 0 8px; font-size: 18px; letter-spacing: 0.14em; text-transform:
 .slot em { grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: #333; }
 .slot em[class^='d-'] { grid-column: 3; }
 .slot em.grade { grid-column: 4; background: transparent; color: #7fe08f; font-size: 18px; padding: 0; min-width: 22px; text-align: right; }
-.slot em.d-easy { background: #1f6f3f; }
-.slot em.d-medium { background: #8a6512; }
-.slot em.d-hard { background: #8f2219; }
-.slot em.d-final { background: #5b1b7a; }
+.slot em.d-easy, .step em.d-easy { background: #1f6f3f; }
+.slot em.d-medium, .step em.d-medium { background: #8a6512; }
+.slot em.d-hard, .step em.d-hard { background: #8f2219; }
+.slot em.d-final, .step em.d-final { background: #5b1b7a; }
 .slot.hidden .cname { opacity: 0.35; letter-spacing: 0.2em; }
 .slot.locked { opacity: 0.6; }
 .slot.done .num { color: #7fe08f; opacity: 1; }
@@ -198,3 +198,45 @@ h2 { margin: 6px 0 8px; font-size: 18px; letter-spacing: 0.14em; text-transform:
 .verdict.ko { background: #5a2420; }
 @media (prefers-reduced-motion: reduce) { .slot.rolling, .play:disabled { animation: none; } }
 @media (max-height: 800px) { .draw { max-height: 30vh; } .pitch { display: none; } }
+
+/* ---------- ajuda subtil: mà fantasma ---------- */
+#ghost { position: absolute; left: 50%; top: 52%; width: 1px; height: 1px; pointer-events: none; opacity: 0; transition: opacity 0.5s; }
+#ghost.on { opacity: 1; }
+#ghost i { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); border: 2px solid rgba(255, 255, 255, 0.55); box-shadow: 0 0 18px rgba(255, 255, 255, 0.25); }
+#ghost.on i { animation: ghost 2.2s ease-in-out infinite; }
+#ghost span { position: absolute; left: 0; top: 112px; transform: translateX(-50%); white-space: nowrap; font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+@keyframes ghost {
+  0% { transform: translateY(0) scale(0.85); opacity: 0; }
+  12% { transform: translateY(0) scale(1); opacity: 1; }
+  55% { transform: translateY(80px) scale(1); opacity: 1; }
+  68% { transform: translateY(80px) scale(1.5); opacity: 0; }
+  100% { transform: translateY(80px) scale(1.5); opacity: 0; }
+}
+
+/* ---------- rastre de pistes i vides (discret) ---------- */
+#trail { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; font-size: 13px; color: rgba(255, 255, 255, 0.6); }
+#trail:empty { display: none; }
+#trail .dots { display: flex; gap: 3px; }
+#trail .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+#trail .dots i.ok { background: #5fd48a; }
+#trail .dots i.now { background: #ff8a3d; box-shadow: 0 0 0 2px rgba(255, 138, 61, 0.35); }
+#trail .hearts { letter-spacing: 1px; }
+.lives { color: #ff5a6e; }
+.lives s { text-decoration: none; color: rgba(255, 255, 255, 0.22); }
+
+/* ---------- entre pistes ---------- */
+.panel.step { text-align: center; max-width: 420px; }
+.panel.step .kicker { margin: 0; opacity: 0.65; font-weight: 700; letter-spacing: 0.04em; }
+.panel.step h2 { margin: 6px 0 2px; font-size: 44px; line-height: 1; }
+.panel.step.ok h2 { color: #6dff9a; }
+.panel.step.ko h2 { color: #ff7a6e; }
+.panel.step .score { margin: 4px 0 8px; font-size: 20px; font-weight: 700; opacity: 0.85; }
+.panel.step .hearts.big { margin: 4px 0; font-size: 34px; letter-spacing: 6px; }
+.panel.step .hearts.lost .lives s:first-child { animation: heartbreak 0.9s ease-out; display: inline-block; }
+@keyframes heartbreak { 0% { color: #ff5a6e; scale: 1.4; } 100% { scale: 1; } }
+.panel.step .note { margin: 0 0 6px; opacity: 0.8; }
+.panel.step .next-up { margin: 12px 0 14px; font-size: 18px; }
+.panel.step .next-up em { font-style: normal; font-size: 14px; padding: 2px 8px; border-radius: 999px; margin-left: 4px; }
+.panel.step .btns { grid-template-columns: 1fr; }
+.panel.step .btns .menu { background: transparent; border: 0; text-decoration: underline; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { #ghost.on i { animation: none; opacity: 1; } }

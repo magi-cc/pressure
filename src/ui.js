@@ -27,6 +27,7 @@ export class UI {
             <span class="team away">${t('away')}</span>
           </div>
           <div class="meta"><span id="court-name"></span> · <span id="shot-n"></span></div>
+          <div id="trail"></div>
           <div class="pressure">
             <div class="plabel"><span>${t('pressure')}</span><b id="p-val">0%</b></div>
             <div class="pbar"><i id="p-fill"></i></div>
@@ -35,11 +36,13 @@ export class UI {
         <div id="shotclock"><b>5</b><span>s</span></div>
         <div id="power" hidden><div class="sweet"></div><i></i></div>
         <div id="hint">${t('howto_touch')}</div>
+        <div id="ghost" aria-hidden="true"><i></i><span>${t('ghost')}</span></div>
         <button id="breathe" type="button"><b>${t('breathe')}</b><span>${t('breathe_hint')}</span></button>
         <button id="mute" type="button" aria-label="${t('sound')}"></button>
       </div>
       <div id="toast"></div>
       <div id="title" class="screen"></div>
+      <div id="step" class="screen" hidden></div>
       <div id="result" class="screen" hidden></div>
     `;
     this.hud = $('#hud', root);
@@ -49,7 +52,7 @@ export class UI {
   }
 
   // ---------- títol ----------
-  showTitle({ courts, campaign, best }, { onDraw, onDrawTick, onDrawEnd, onPlay, onReset }) {
+  showTitle({ courts, campaign, maxLives, autoDraw }, { onDraw, onDrawTick, onDrawEnd, onPlay, onReset }) {
     const el = $('#title', this.root);
     el.hidden = false;
     this.hud.hidden = true;
@@ -71,12 +74,15 @@ export class UI {
           <em class="grade">${c && campaign.grades[id] ? esc(campaign.grades[id]) : ''}</em>
         </li>`;
     };
+    const ended = !!campaign && (campaign.done || campaign.over);
     const head = !campaign
       ? t('campaign.intro', { n: total })
       : campaign.done
         ? t('campaign.done', { n: total })
-        : t('campaign.progress', { done: passedN, n: total });
-    const cur = campaign && !campaign.done ? byId[campaign.order[campaign.level]] : null;
+        : campaign.over
+          ? t('campaign.over', { done: passedN, n: total })
+          : `${t('campaign.progress', { done: passedN, n: total })} · ${hearts(campaign.lives, maxLives)}`;
+    const cur = campaign && !ended ? byId[campaign.order[campaign.level]] : null;
     el.innerHTML = `
       <div class="panel">
         <h1>${t('title')}<span class="meter"><i></i></span></h1>
@@ -85,11 +91,11 @@ export class UI {
         <div class="camp-head"><h2>${t('campaign.title')}</h2><span class="prog">${head}</span></div>
         <ol class="draw">${Array.from({ length: total }, (_, i) => row(i)).join('')}</ol>
         ${
-          !campaign || campaign.done
+          !campaign || ended
             ? `<button class="play draw-btn" type="button">${t('campaign.draw')}</button>`
             : `<button class="play" type="button">${t('campaign.play', { n: campaign.level + 1, total, court: esc(cur.short) })}</button>`
         }
-        ${campaign && !campaign.done ? `<button class="reset" type="button">${t('campaign.redraw')}</button>` : ''}
+        ${campaign && !ended ? `<button class="reset" type="button">${t('campaign.redraw')}</button>` : ''}
         <p class="keys">${t('campaign.rule')}<br>${t('howto_touch')}<br>${t('howto_breathe')}<br><span class="desk">${t('howto_keys')}</span></p>
       </div>`;
     const list = $('.draw', el);
@@ -99,12 +105,15 @@ export class UI {
       if (confirm(t('campaign.redraw_confirm'))) onReset();
     });
     const drawBtn = $('.draw-btn', el);
-    if (drawBtn) drawBtn.addEventListener('click', () => this.runDraw(el, onDraw(), byId, { onDrawTick, onDrawEnd, onPlay }));
-    else $('.play', el).addEventListener('click', onPlay);
+    const go = () => this.runDraw(el, onDraw(), byId, { onDrawTick, onDrawEnd, onPlay, maxLives });
+    if (drawBtn) {
+      drawBtn.addEventListener('click', go);
+      if (autoDraw) go();
+    } else $('.play', el).addEventListener('click', onPlay);
   }
 
   /** Animació del sorteig: totes les files tremolen i roden noms; s'aturen d'una en una, de fàcil a difícil. */
-  runDraw(el, campaign, byId, { onDrawTick, onDrawEnd, onPlay }) {
+  runDraw(el, campaign, byId, { onDrawTick, onDrawEnd, onPlay, maxLives }) {
     const ids = Object.keys(byId);
     const slots = [...el.querySelectorAll('.slot')];
     const list = $('.draw', el);
@@ -142,7 +151,7 @@ export class UI {
           list.scrollTo({ top: 0, behavior: 'instant' });
           onDrawEnd?.();
           const first = byId[campaign.order[0]];
-          $('.prog', el).textContent = t('campaign.progress', { done: 0, n: slots.length });
+          $('.prog', el).innerHTML = `${t('campaign.progress', { done: 0, n: slots.length })} · ${hearts(campaign.lives, maxLives)}`;
           btn.disabled = false;
           btn.classList.remove('draw-btn');
           btn.textContent = t('campaign.play', { n: 1, total: slots.length, court: first.short });
@@ -158,12 +167,27 @@ export class UI {
   }
 
   // ---------- HUD ----------
-  showHUD(court) {
+  showHUD(court, campaign, maxLives) {
     this.hideTitle();
     $('#result', this.root).hidden = true;
+    $('#step', this.root).hidden = true;
     this.hud.hidden = false;
     $('#court-name', this.root).textContent = court.total ? `${court.level + 1}/${court.total} · ${court.short}` : court.short;
     $('#hint', this.root).classList.remove('gone');
+    // rastre discret: un punt per pista (superades, l'actual, les que falten) i les vides
+    const trail = $('#trail', this.root);
+    if (campaign) {
+      const dots = campaign.order
+        .map((id, i) => `<i class="${campaign.grades[id] ? 'ok' : i === court.level ? 'now' : ''}"></i>`)
+        .join('');
+      const left = campaign.order.length - court.level - 1;
+      trail.innerHTML = `<span class="dots">${dots}</span><span class="left">${t('campaign.left', { n: left })}</span><span class="hearts">${hearts(campaign.lives, maxLives)}</span>`;
+    } else trail.innerHTML = '';
+  }
+
+  /** Mà fantasma sobre la pilota: ensenya el gest (arrossegar avall i deixar anar). */
+  showGhost(on) {
+    $('#ghost', this.root).classList.toggle('on', on);
   }
 
   hideHUD() {
@@ -240,6 +264,7 @@ export class UI {
 
   hideHint() {
     $('#hint', this.root).classList.add('gone');
+    this.showGhost(false);
   }
 
   toast(text, kind = '', dur = 1400) {
@@ -302,35 +327,60 @@ export class UI {
   }
 
   // ---------- resultat ----------
-  async showResult(data, { onRetry, onNext, onMenu, hasNext }) {
+  /** Entre pistes: només el resultat i què ve ara. L'acta surt al final de la campanya. */
+  showStep(d, { onGo, onMenu }) {
     this.hideHUD();
     this.clearBubbles();
     this.vignette.style.opacity = 0;
-    document.body.classList.remove("panic", "breathing");
+    document.body.classList.remove('panic', 'breathing');
+    const el = $('#step', this.root);
+    el.hidden = false;
+    const diff = t('difficulty.' + d.next.difficulty);
+    el.innerHTML = `
+      <div class="panel step ${d.passed ? 'ok' : 'ko'}">
+        <p class="kicker">${d.level + 1}/${d.total} · ${esc(d.court.short)}</p>
+        <h2>${t(d.passed ? 'campaign.passed' : 'campaign.failed')}</h2>
+        <p class="score">${t('result.' + d.kind)} · ${d.makes}/2</p>
+        <p class="hearts big ${d.lostLife ? 'lost' : ''}">${hearts(d.lives, d.maxLives)}</p>
+        ${d.lostLife ? `<p class="note">${t('campaign.life_lost', { n: d.lives })}</p>` : ''}
+        <p class="next-up">${t('campaign.next_up')}: <b>${d.next.level + 1}/${d.total} · ${esc(d.next.short)}</b> <em class="d-${d.next.difficulty}">${diff}</em></p>
+        <div class="btns">
+          <button class="primary go" type="button">${t(d.passed ? 'campaign.go' : 'campaign.again')}</button>
+          <button class="menu" type="button">${t('btn.menu')}</button>
+        </div>
+      </div>`;
+    $('.go', el).addEventListener('click', onGo);
+    $('.menu', el).addEventListener('click', onMenu);
+  }
+
+  /** Acta de la campanya: quan ets campió o t'has quedat sense vides. */
+  async showResult(data, { onNew, onMenu }) {
+    this.hideHUD();
+    this.clearBubbles();
+    this.vignette.style.opacity = 0;
+    document.body.classList.remove('panic', 'breathing');
+    $('#step', this.root).hidden = true;
     const el = $('#result', this.root);
     el.hidden = false;
     const canvas = await drawCard(data);
     const url = canvas.toDataURL('image/png');
+    const win = data.campaign.done;
     el.innerHTML = `
       <div class="panel result">
-        <img class="card" alt="${t('card.title')}" src="${url}">
-        ${data.total ? `<p class="verdict ${data.passed ? 'ok' : 'ko'}">${t(data.campaignDone ? 'campaign.complete' : data.passed ? 'campaign.passed' : 'campaign.failed')}</p>` : ''}
+        <img class="card" alt="${t('campaign.card_title')}" src="${url}">
         <div class="btns">
-          <button class="primary retry" type="button">${t('btn.retry')}</button>
-          ${hasNext ? `<button class="next" type="button">${t('btn.next')}</button>` : ''}
+          <button class="primary new" type="button">${t('campaign.new')}</button>
           <button class="share" type="button">${t('btn.share')}</button>
-          <a class="download" download="pressure-acta-${data.court.id}.png" href="${url}">${t('btn.download')}</a>
+          <a class="download" download="pressure-acta.png" href="${url}">${t('btn.download')}</a>
           <button class="menu" type="button">${t('btn.menu')}</button>
         </div>
       </div>`;
-    $('.retry', el).addEventListener('click', onRetry);
+    $('.new', el).addEventListener('click', onNew);
     $('.menu', el).addEventListener('click', onMenu);
-    if (hasNext) $('.next', el).addEventListener('click', onNext);
-    const shareBtn = $('.share', el);
-    shareBtn.addEventListener('click', async () => {
+    $('.share', el).addEventListener('click', async () => {
       const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
-      const file = new File([blob], `pressure-acta-${data.court.id}.png`, { type: 'image/png' });
-      const text = t('share_text', { grade: data.grade, court: data.court.short });
+      const file = new File([blob], 'pressure-acta.png', { type: 'image/png' });
+      const text = t(win ? 'campaign.share_text_win' : 'campaign.share_text_over', { n: data.total, done: data.cleared, grade: data.grade });
       try {
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text });
         else if (navigator.share) await navigator.share({ text, url: location.href });
@@ -343,6 +393,7 @@ export class UI {
 
   hideResult() {
     $('#result', this.root).hidden = true;
+    $('#step', this.root).hidden = true;
   }
 }
 
@@ -372,6 +423,7 @@ async function drawCard(d) {
   c.height = H;
   const g = c.getContext('2d');
   const F = (w, s) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  const win = d.campaign.done;
   g.fillStyle = '#f3efe4';
   g.fillRect(0, 0, W, H);
   // ratlles de paper
@@ -389,19 +441,17 @@ async function drawCard(d) {
   g.fillStyle = '#ffffff';
   g.font = F(800, 96);
   g.textBaseline = 'alphabetic';
-  g.fillText(t('card.title'), 60, 120);
-  g.font = F(600, 40);
+  fitText(g, t('campaign.card_title'), 60, 120, W - 120, F, 800, 96);
   g.fillStyle = '#ff7a3d';
-  fitText(g, `${d.total ? t('card.level', { n: d.level + 1, total: d.total }) + ' · ' : ''}${d.court.name} · ${d.court.town}`, 60, 178, W - 120, F, 600, 40);
+  fitText(g, `${t('campaign.last')}: ${d.last.name} · ${d.last.town}`, 60, 178, W - 120, F, 600, 40);
 
   // resultat gran
-  const res = t('result.' + d.kind);
-  g.fillStyle = d.kind === 'win' ? '#1f8a4c' : d.kind === 'tie' ? '#c78a12' : '#b3261e';
-  g.font = F(800, 120);
-  fitText(g, res.toUpperCase(), 60, 360, W - 440, F, 800, 120);
+  g.fillStyle = win ? '#1f8a4c' : '#b3261e';
+  g.font = F(800, 150);
+  g.fillText(t(win ? 'campaign.champion' : 'campaign.eliminated'), 60, 380);
   g.fillStyle = '#14161b';
   g.font = F(700, 64);
-  g.fillText(`${t('home')} ${d.home} – ${d.away} ${t('away')}`, 60, 440);
+  g.fillText(`${d.cleared}/${d.total}`, 60, 460);
 
   // nota
   g.save();
@@ -418,40 +468,46 @@ async function drawCard(d) {
   g.textBaseline = 'middle';
   g.fillText(d.grade, 0, 8);
   g.font = F(700, 30);
-  g.fillText(t("card.grade").toUpperCase(), 0, 80);
+  g.fillText(t('card.grade').toUpperCase(), 0, 80);
   g.restore();
 
+  // tira de pistes: un quadre per pista
+  const n = d.total;
+  const bw = (W - 120) / n;
+  d.campaign.order.forEach((id, i) => {
+    const ok = !!d.campaign.grades[id];
+    g.fillStyle = ok ? '#1f8a4c' : i === d.campaign.level && !win ? '#b3261e' : '#ddd6c6';
+    g.fillRect(60 + i * bw + 3, 500, bw - 6, 34);
+  });
+
   // files
+  const s = d.campaign.stats;
   const rows = [
-    [t('card.shots'), `${d.makes}/2`],
-    [t('card.maxp'), `${Math.round(d.maxPressure)}%`],
-    [t('card.time'), `${d.timeAtLine.toFixed(1)} s`],
-    [t('card.airballs'), String(d.airballs)],
-    [t('card.violations'), String(d.violations)],
+    [t('campaign.cleared'), `${d.cleared}/${d.total}`],
+    [t('campaign.lives_left'), `${Math.max(0, d.campaign.lives)}/${d.maxLives}`],
+    [t('campaign.shots'), `${s.makes}/${s.shots}`],
+    [t('card.maxp'), `${Math.round(s.maxPressure)}%`],
+    [t('card.airballs'), String(s.airballs)],
+    [t('card.violations'), String(s.violations)],
   ];
-  let y = 560;
+  let y = 630;
   for (const [k, v] of rows) {
     g.fillStyle = '#4a4f59';
-    g.font = F(600, 50);
+    g.font = F(600, 48);
     g.textAlign = 'left';
     g.fillText(k, 60, y);
     g.fillStyle = '#14161b';
-    g.font = F(800, 56);
+    g.font = F(800, 54);
     g.textAlign = 'right';
     g.fillText(v, W - 60, y);
-    y += 92;
+    y += 80;
   }
   g.textAlign = 'left';
-  // barra de pressió
-  g.fillStyle = '#ddd6c6';
-  g.fillRect(60, y - 20, W - 120, 26);
-  g.fillStyle = `hsl(${120 - Math.min(120, d.maxPressure * 1.2)} 80% 45%)`;
-  g.fillRect(60, y - 20, ((W - 120) * d.maxPressure) / 100, 26);
 
   // cita
   g.fillStyle = '#14161b';
-  g.font = F('italic 700', 54);
-  wrap(g, `“${d.quote}”`, 60, y + 110, W - 120, 64);
+  g.font = F('italic 700', 52);
+  wrap(g, `“${d.quote}”`, 60, y + 50, W - 120, 62);
 
   // peu
   g.fillStyle = '#14161b';
@@ -463,6 +519,12 @@ async function drawCard(d) {
   g.fillStyle = '#9aa3b2';
   g.fillText(new Date().toLocaleDateString('ca-ES'), W - 60, H - 38);
   return c;
+}
+
+/** Vides com a cors: plens els que queden, buits els perduts. */
+function hearts(n, max = 3) {
+  const k = Math.max(0, Math.min(max, n));
+  return `<span class="lives" aria-label="${t('campaign.lives')}: ${k}">${'♥'.repeat(k)}<s>${'♥'.repeat(max - k)}</s></span>`;
 }
 
 function fitText(g, text, x, y, maxW, F, w, size) {

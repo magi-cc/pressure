@@ -4,7 +4,7 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import './style.css';
 import { COURTS, courtAt } from './courts.js';
-import { loadCampaign, newCampaign, saveCampaign, passed } from './campaign.js';
+import { loadCampaign, newCampaign, saveCampaign, record, cleared, campaignGrade, finished, LIVES } from './campaign.js';
 import { t, pickLine, pickQuote } from './i18n/index.js';
 import { createRenderer, buildArena, disposeGroup, RELEASE, FT_Z, HOOP } from './scene.js';
 import { Ball, idealSpeed, launchVelocity, previewPoints } from './ball.js';
@@ -82,6 +82,14 @@ function loadCourt(id, level) {
   ball.hold(new THREE.Vector3(0, 1.25, FT_Z + 0.2));
 }
 
+let learned = (() => {
+  try {
+    return localStorage.getItem('pressure.learned') === '1';
+  } catch {
+    return false;
+  }
+})();
+
 // ---------- entrada ----------
 const input = new Input(canvas, {
   onShoot: (p, a) => shoot(p, a),
@@ -129,13 +137,13 @@ function loadLevel(level) {
   if (courtKey !== `${id}:${level}`) loadCourt(id, level);
 }
 
-function showTitle() {
+function showTitle({ autoDraw = false } = {}) {
   clearTimers();
   ui.clearBubbles();
   state = 'title';
   if (campaign) loadLevel(campaign.level);
   ui.showTitle(
-    { courts: COURTS, campaign, best: bestGrades() },
+    { courts: COURTS, campaign, best: bestGrades(), maxLives: LIVES, autoDraw },
     {
       onDraw: () => {
         audio.ensure();
@@ -161,7 +169,7 @@ function showTitle() {
 function startGame(level) {
   clearTimers();
   audio.ensure();
-  if (!campaign) {
+  if (!campaign || finished(campaign)) {
     campaign = newCampaign();
     saveCampaign(campaign);
   }
@@ -169,6 +177,7 @@ function startGame(level) {
   pressure = new Pressure(court);
   G = {
     shot: 1,
+    attempts: 0,
     makes: 0,
     airballs: 0,
     violations: 0,
@@ -186,7 +195,8 @@ function startGame(level) {
   };
   ui.hideResult();
   ui.clearBubbles();
-  ui.showHUD(court);
+  ui.showHUD(court, campaign, LIVES);
+  if (learned) ui.hideHint(); // el text llarg només la primera vegada; després, només la mà fantasma
   ui.setShot(1);
   ui.setScore(HOME0, AWAY0);
   ui.setPressure(pressure.value);
@@ -214,6 +224,7 @@ function setState(s) {
     ui.setBreatheEnabled(true);
   } else {
     input.setEnabled(false);
+    ui.showGhost(false);
     ui.setBreatheEnabled(false);
     ui.setPower(false);
     dots.visible = false;
@@ -230,6 +241,14 @@ function shoot(power, aim) {
   ball.launch(RELEASE, launchVelocity(RELEASE, v, yaw));
   audio.squeak();
   ui.hideHint();
+  if (!learned) {
+    learned = true;
+    try {
+      localStorage.setItem('pressure.learned', '1');
+    } catch {
+      /* res */
+    }
+  }
   G.jump = 1;
   setState('flight');
 }
@@ -258,6 +277,7 @@ function crowdShout() {
 
 function resolve(outcome) {
   G.outcome = outcome;
+  G.attempts++;
   if (outcome === 'make' || outcome === 'swish') {
     G.makes++;
     ui.setScore(HOME0 + G.makes, AWAY0);
@@ -314,8 +334,7 @@ function finish() {
     court,
     kind,
     makes: G.makes,
-    home: HOME0 + G.makes,
-    away: AWAY0,
+    shots: G.attempts,
     maxPressure: pressure.max,
     timeAtLine: G.timeAtLine,
     airballs: G.airballs,
@@ -324,33 +343,44 @@ function finish() {
   };
   data.grade = computeGrade(data);
   data.quote = pickQuote(kind);
-  data.level = court.level;
-  data.total = court.total;
-  data.passed = passed(data);
   saveBest(court.id, data.grade);
-  // progrés de la campanya: superar la pista que toca obre la següent
+  // progrés de la campanya: superar obre la següent pista; no superar treu una vida
   const lvl = court.level;
-  if (data.passed) {
-    const prev = campaign.grades[court.id];
-    if (!prev || GRADE_ORDER.indexOf(data.grade) < GRADE_ORDER.indexOf(prev)) campaign.grades[court.id] = data.grade;
-    if (lvl === campaign.level) {
-      if (lvl === campaign.order.length - 1) campaign.done = true;
-      else campaign.level++;
-    }
-    saveCampaign(campaign);
-  }
-  data.campaignDone = data.passed && campaign.done && lvl === campaign.order.length - 1;
+  const rec = record(campaign, data, GRADE_ORDER);
+  saveCampaign(campaign);
   state = 'result';
   stateT = 0;
-  later(
-    () =>
-      ui.showResult(data, {
-        hasNext: data.passed && !campaign.done && campaign.level > lvl,
-        onRetry: () => startGame(lvl),
-        onNext: () => startGame(campaign.level),
-        onMenu: () => showTitle(),
-      }),
-    kind === 'win' ? 1700 : 1100,
+  later(() => {
+    if (rec.done || rec.over) showFinal(lvl);
+    else
+      ui.showStep(
+        { ...data, ...rec, level: lvl, total: court.total, lives: campaign.lives, maxLives: LIVES, next: courtAt(campaign.order[campaign.level], campaign.level, court.total) },
+        { onGo: () => startGame(campaign.level), onMenu: () => showTitle() },
+      );
+  }, kind === 'win' ? 1700 : 1100);
+}
+
+/** Acta de la campanya: només quan has guanyat totes les pistes o t'has quedat sense vides. */
+function showFinal(lastLevel) {
+  const last = courtAt(campaign.order[lastLevel], lastLevel, campaign.order.length);
+  ui.showResult(
+    {
+      campaign,
+      cleared: cleared(campaign),
+      total: campaign.order.length,
+      grade: campaignGrade(campaign),
+      quote: pickQuote(campaign.done ? 'win' : 'loss'),
+      last,
+      maxLives: LIVES,
+    },
+    {
+      onNew: () => {
+        campaign = null;
+        saveCampaign(null);
+        showTitle({ autoDraw: true });
+      },
+      onMenu: () => showTitle(),
+    },
   );
 }
 
@@ -367,6 +397,8 @@ function update(dt) {
     G.timeAtLine += dt;
     if (!G.clockStarted && G.shot === 1 && stateT > 3) G.clockStarted = true;
     if (G.clockStarted) G.clock -= dt;
+    // ajuda subtil: la mà fantasma surt si encara no has tirat mai, o si portes una estona quiet
+    ui.showGhost(!input.charging && !input.breathing && stateT > (learned ? 2.6 : 0.5));
     pressure.update(dt, { atLine: true, breathing: input.breathing });
     tickShouts(dt);
     G.wob.aim = w * (3.2 * Math.sin(time * 2.3) + 1.6 * Math.sin(time * 5.9 + 1.3));

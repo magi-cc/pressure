@@ -24,17 +24,20 @@ function ballTexture() {
   c.width = 512;
   c.height = 256;
   const g = c.getContext('2d');
+  // pilota de la competició catalana: pell marró amb panells blaus alterns
   const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#d9661f');
-  grad.addColorStop(1, '#c4561a');
+  grad.addColorStop(0, '#9a5530');
+  grad.addColorStop(1, '#874726');
   g.fillStyle = grad;
   g.fillRect(0, 0, 512, 256);
+  g.fillStyle = '#1f4f9e';
+  for (const [x, y] of [[0, 0], [256, 0], [128, 128], [384, 128]]) g.fillRect(x, y, 128, 128);
   for (let i = 0; i < 2500; i++) {
     g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`;
     g.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
   }
-  g.strokeStyle = '#1a1210';
-  g.lineWidth = 6;
+  g.strokeStyle = '#15100e';
+  g.lineWidth = 7;
   g.beginPath();
   g.moveTo(0, 128);
   g.lineTo(512, 128);
