@@ -4,8 +4,8 @@ import { COURTS } from './courts.js';
 
 const KEY = 'pressure.campaign';
 
-/** Superes una pista si en fiques almenys una i no demanes el canvi. */
-export const passed = (data) => !data.fled && data.makes >= 1;
+/** Superes una pista si fiques els dos tirs lliures (i no demanes el canvi). */
+export const passed = (data) => !data.fled && data.makes === 2;
 
 function shuffle(list) {
   const a = [...list];
