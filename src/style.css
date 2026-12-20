@@ -159,3 +159,42 @@ h2 { margin: 6px 0 8px; font-size: 18px; letter-spacing: 0.14em; text-transform:
   .play { font-size: 24px; padding: 9px; margin-top: 10px; }
   .keys { font-size: 13px; margin-top: 8px; }
 }
+
+/* ---------- campanya i sorteig ---------- */
+.camp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.camp-head .prog { font-weight: 700; font-size: 16px; color: var(--accent); }
+.draw { position: relative; list-style: none; margin: 0; padding: 4px; display: grid; gap: 4px; max-height: min(42vh, 360px); overflow-y: auto; border-radius: 12px; background: #13151a; scroll-behavior: smooth; }
+.slot { display: grid; grid-template-columns: 30px 1fr auto auto; grid-template-rows: auto auto; column-gap: 8px; row-gap: 0; align-items: center; padding: 3px 10px; border-radius: 9px; background: #1b1e25; border: 2px solid transparent; }
+.slot .num { grid-column: 1; grid-row: 1 / span 2; font-size: 22px; font-weight: 800; opacity: 0.45; }
+.slot .cname { grid-column: 2; grid-row: 1; font-size: 18px; font-weight: 800; line-height: 1; }
+.slot .ctown { grid-column: 2; grid-row: 2; line-height: 1.1; font-size: 12px; opacity: 0.55; font-family: system-ui, sans-serif; }
+.slot em { grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 8px; background: #333; }
+.slot em[class^='d-'] { grid-column: 3; }
+.slot em.grade { grid-column: 4; background: transparent; color: #7fe08f; font-size: 18px; padding: 0; min-width: 22px; text-align: right; }
+.slot em.d-easy { background: #1f6f3f; }
+.slot em.d-medium { background: #8a6512; }
+.slot em.d-hard { background: #8f2219; }
+.slot em.d-final { background: #5b1b7a; }
+.slot.hidden .cname { opacity: 0.35; letter-spacing: 0.2em; }
+.slot.locked { opacity: 0.6; }
+.slot.done .num { color: #7fe08f; opacity: 1; }
+.slot.current { border-color: var(--accent); background: #262016; opacity: 1; }
+.slot.current .num { color: var(--accent); opacity: 1; }
+.slot.rolling { animation: tremble 0.09s linear infinite; }
+.slot.rolling .cname, .slot.rolling .ctown { opacity: 0.55; filter: blur(0.4px); }
+.slot.landed { animation: land 0.35s ease-out; }
+@keyframes tremble {
+  0% { translate: 0 0; rotate: 0deg; }
+  25% { translate: -2px 1px; rotate: -0.6deg; }
+  50% { translate: 2px -1px; rotate: 0.5deg; }
+  75% { translate: -1px -1px; rotate: -0.3deg; }
+  100% { translate: 1px 1px; rotate: 0.4deg; }
+}
+@keyframes land { 0% { scale: 1.08; background: #3a2a12; } 100% { scale: 1; } }
+.play:disabled { opacity: 0.7; cursor: progress; animation: tremble 0.12s linear infinite; }
+.reset { display: block; margin: 8px auto 0; background: none; border: 0; color: #fff; opacity: 0.55; font-family: var(--font); font-weight: 700; font-size: 16px; text-decoration: underline; cursor: pointer; }
+.verdict { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; font-weight: 800; font-size: 18px; text-align: center; }
+.verdict.ok { background: #1f6f3f; }
+.verdict.ko { background: #5a2420; }
+@media (prefers-reduced-motion: reduce) { .slot.rolling, .play:disabled { animation: none; } }
+@media (max-height: 800px) { .draw { max-height: 30vh; } .pitch { display: none; } }

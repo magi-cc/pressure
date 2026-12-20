@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { difficultyFor } from './courts.js';
 import { t } from './i18n/index.js';
 import { GRADE_ORDER } from './pressure.js';
 
@@ -48,43 +49,108 @@ export class UI {
   }
 
   // ---------- títol ----------
-  showTitle(courts, selected, best, { onSelect, onPlay }) {
+  showTitle({ courts, campaign, best }, { onDraw, onDrawTick, onDrawEnd, onPlay, onReset }) {
     const el = $('#title', this.root);
     el.hidden = false;
     this.hud.hidden = true;
     $('#result', this.root).hidden = true;
+    clearInterval(this.drawTimer);
+    const total = courts.length;
+    const byId = Object.fromEntries(courts.map((c) => [c.id, c]));
+    const passedN = campaign ? campaign.order.filter((id) => campaign.grades[id]).length : 0;
+    const row = (i) => {
+      const d = difficultyFor(i, total).difficulty;
+      const id = campaign?.order[i];
+      const c = id && byId[id];
+      const st = !campaign ? 'hidden' : campaign.grades[id] ? 'done' : i === campaign.level ? 'current' : 'locked';
+      return `<li class="slot ${st}" data-i="${i}">
+          <span class="num">${String(i + 1).padStart(2, '0')}</span>
+          <span class="cname">${c ? esc(c.short) : '? ? ?'}</span>
+          <span class="ctown">${c ? esc(c.town) : ''}</span>
+          <em class="d-${d}">${t('difficulty.' + d)}</em>
+          <em class="grade">${c && campaign.grades[id] ? esc(campaign.grades[id]) : ''}</em>
+        </li>`;
+    };
+    const head = !campaign
+      ? t('campaign.intro', { n: total })
+      : campaign.done
+        ? t('campaign.done', { n: total })
+        : t('campaign.progress', { done: passedN, n: total });
+    const cur = campaign && !campaign.done ? byId[campaign.order[campaign.level]] : null;
     el.innerHTML = `
       <div class="panel">
         <h1>${t('title')}<span class="meter"><i></i></span></h1>
         <p class="sub">${t('subtitle')}</p>
         <p class="pitch">${t('pitch')}</p>
-        <h2>${t('choose_court')}</h2>
-        <div class="courts">
-          ${courts
-            .map(
-              (c, i) => `
-            <button class="court ${i === selected ? 'sel' : ''}" data-i="${i}" type="button">
-              <span class="num">${String(i + 1).padStart(2, '0')}</span>
-              <span class="cname">${esc(c.name)}</span>
-              <span class="ctown">${esc(c.address)} · ${esc(c.town)}</span>
-              <span class="tags"><em class="d-${c.difficulty}">${t('difficulty.' + c.difficulty)}</em>${
-                best[c.id] ? `<em class="best">${t('best')}: ${best[c.id]}</em>` : ''
-              }</span>
-            </button>`,
-            )
-            .join('')}
-        </div>
-        <button class="play" type="button">${t('play')}</button>
-        <p class="keys">${t('howto_touch')}<br>${t('howto_breathe')}<br><span class="desk">${t('howto_keys')}</span></p>
+        <div class="camp-head"><h2>${t('campaign.title')}</h2><span class="prog">${head}</span></div>
+        <ol class="draw">${Array.from({ length: total }, (_, i) => row(i)).join('')}</ol>
+        ${
+          !campaign || campaign.done
+            ? `<button class="play draw-btn" type="button">${t('campaign.draw')}</button>`
+            : `<button class="play" type="button">${t('campaign.play', { n: campaign.level + 1, total, court: esc(cur.short) })}</button>`
+        }
+        ${campaign && !campaign.done ? `<button class="reset" type="button">${t('campaign.redraw')}</button>` : ''}
+        <p class="keys">${t('campaign.rule')}<br>${t('howto_touch')}<br>${t('howto_breathe')}<br><span class="desk">${t('howto_keys')}</span></p>
       </div>`;
-    el.querySelectorAll('.court').forEach((b) =>
-      b.addEventListener('click', () => {
-        el.querySelectorAll('.court').forEach((x) => x.classList.remove('sel'));
-        b.classList.add('sel');
-        onSelect(+b.dataset.i);
-      }),
-    );
-    $('.play', el).addEventListener('click', onPlay);
+    const list = $('.draw', el);
+    const cur$ = $('.slot.current', el);
+    if (cur$) list.scrollTo({ top: cur$.offsetTop - list.clientHeight / 2, behavior: 'instant' });
+    $('.reset', el)?.addEventListener('click', () => {
+      if (confirm(t('campaign.redraw_confirm'))) onReset();
+    });
+    const drawBtn = $('.draw-btn', el);
+    if (drawBtn) drawBtn.addEventListener('click', () => this.runDraw(el, onDraw(), byId, { onDrawTick, onDrawEnd, onPlay }));
+    else $('.play', el).addEventListener('click', onPlay);
+  }
+
+  /** Animació del sorteig: totes les files tremolen i roden noms; s'aturen d'una en una, de fàcil a difícil. */
+  runDraw(el, campaign, byId, { onDrawTick, onDrawEnd, onPlay }) {
+    const ids = Object.keys(byId);
+    const slots = [...el.querySelectorAll('.slot')];
+    const list = $('.draw', el);
+    const btn = $('.draw-btn', el);
+    btn.disabled = true;
+    btn.textContent = t('campaign.drawing');
+    $('.prog', el).textContent = t('campaign.drawing');
+    slots.forEach((s) => {
+      s.className = 'slot rolling';
+      $('.grade', s).textContent = '';
+    });
+    let landed = 0;
+    let tick = 0;
+    clearInterval(this.drawTimer);
+    this.drawTimer = setInterval(() => {
+      tick++;
+      // les que encara roden canvien de nom
+      for (let i = landed; i < slots.length; i++) {
+        const c = byId[ids[(Math.random() * ids.length) | 0]];
+        $('.cname', slots[i]).textContent = c.short;
+        $('.ctown', slots[i]).textContent = c.town;
+      }
+      // cada 3 tocs se n'atura una
+      if (tick > 10 && tick % 3 === 0) {
+        const s = slots[landed];
+        const c = byId[campaign.order[landed]];
+        $('.cname', s).textContent = c.short;
+        $('.ctown', s).textContent = c.town;
+        s.className = `slot landed ${landed === 0 ? 'current' : 'locked'}`;
+        list.scrollTop = s.offsetTop - list.clientHeight / 2;
+        onDrawTick?.();
+        landed++;
+        if (landed === slots.length) {
+          clearInterval(this.drawTimer);
+          list.scrollTo({ top: 0, behavior: 'instant' });
+          onDrawEnd?.();
+          const first = byId[campaign.order[0]];
+          $('.prog', el).textContent = t('campaign.progress', { done: 0, n: slots.length });
+          btn.disabled = false;
+          btn.classList.remove('draw-btn');
+          btn.textContent = t('campaign.play', { n: 1, total: slots.length, court: first.short });
+          btn.replaceWith(btn.cloneNode(true));
+          $('.play', el).addEventListener('click', onPlay);
+        }
+      }
+    }, 70);
   }
 
   hideTitle() {
@@ -96,7 +162,7 @@ export class UI {
     this.hideTitle();
     $('#result', this.root).hidden = true;
     this.hud.hidden = false;
-    $('#court-name', this.root).textContent = court.short;
+    $('#court-name', this.root).textContent = court.total ? `${court.level + 1}/${court.total} · ${court.short}` : court.short;
     $('#hint', this.root).classList.remove('gone');
   }
 
@@ -248,6 +314,7 @@ export class UI {
     el.innerHTML = `
       <div class="panel result">
         <img class="card" alt="${t('card.title')}" src="${url}">
+        ${data.total ? `<p class="verdict ${data.passed ? 'ok' : 'ko'}">${t(data.campaignDone ? 'campaign.complete' : data.passed ? 'campaign.passed' : 'campaign.failed')}</p>` : ''}
         <div class="btns">
           <button class="primary retry" type="button">${t('btn.retry')}</button>
           ${hasNext ? `<button class="next" type="button">${t('btn.next')}</button>` : ''}
@@ -325,7 +392,7 @@ async function drawCard(d) {
   g.fillText(t('card.title'), 60, 120);
   g.font = F(600, 40);
   g.fillStyle = '#ff7a3d';
-  fitText(g, `${d.court.name} · ${d.court.town}`, 60, 178, W - 120, F, 600, 40);
+  fitText(g, `${d.total ? t('card.level', { n: d.level + 1, total: d.total }) + ' · ' : ''}${d.court.name} · ${d.court.town}`, 60, 178, W - 120, F, 600, 40);
 
   // resultat gran
   const res = t('result.' + d.kind);

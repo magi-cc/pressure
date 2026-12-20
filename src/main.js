@@ -3,12 +3,13 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import './style.css';
-import { COURTS } from './courts.js';
+import { COURTS, courtAt } from './courts.js';
+import { loadCampaign, newCampaign, saveCampaign, passed } from './campaign.js';
 import { t, pickLine, pickQuote } from './i18n/index.js';
 import { createRenderer, buildArena, disposeGroup, RELEASE, FT_Z, HOOP } from './scene.js';
 import { Ball, idealSpeed, launchVelocity, previewPoints } from './ball.js';
 import { Input } from './input.js';
-import { Pressure, computeGrade, SHOT_CLOCK, SPIKES } from './pressure.js';
+import { Pressure, computeGrade, GRADE_ORDER, SHOT_CLOCK, SPIKES } from './pressure.js';
 import { Crowd } from './crowd.js';
 import { AudioFX } from './audio.js';
 import { UI, bestGrades, saveBest } from './ui.js';
@@ -52,8 +53,9 @@ scene.add(dots);
 
 let arena = null;
 let crowd = null;
-let court = COURTS[0];
-let courtIndex = 0;
+let campaign = loadCampaign();
+let court = courtAt(COURTS[0].id, 0, COURTS.length);
+let courtKey = null;
 let pressure = new Pressure(court);
 let G = null; // estat de la ronda
 let state = 'title';
@@ -61,9 +63,9 @@ let stateT = 0;
 let time = 0;
 const look = CAM_LOOK.clone();
 
-function loadCourt(i) {
-  courtIndex = i;
-  court = COURTS[i];
+function loadCourt(id, level) {
+  courtKey = `${id}:${level}`;
+  court = courtAt(id, level, COURTS.length);
   if (arena) {
     scene.remove(arena.group);
     scene.remove(crowd.group);
@@ -121,23 +123,49 @@ function clearTimers() {
 }
 
 // ---------- flux ----------
+/** Carrega (si cal) la pista que toca en aquesta posició de la campanya. */
+function loadLevel(level) {
+  const id = campaign.order[level];
+  if (courtKey !== `${id}:${level}`) loadCourt(id, level);
+}
+
 function showTitle() {
   clearTimers();
   ui.clearBubbles();
   state = 'title';
-  ui.showTitle(COURTS, courtIndex, bestGrades(), {
-    onSelect: (i) => {
-      audio.ensure();
-      if (i !== courtIndex) loadCourt(i);
+  if (campaign) loadLevel(campaign.level);
+  ui.showTitle(
+    { courts: COURTS, campaign, best: bestGrades() },
+    {
+      onDraw: () => {
+        audio.ensure();
+        campaign = newCampaign();
+        saveCampaign(campaign);
+        return campaign;
+      },
+      onDrawTick: () => audio.bounce(0.25),
+      onDrawEnd: () => {
+        audio.whistle(false);
+        loadLevel(0);
+      },
+      onPlay: () => startGame(),
+      onReset: () => {
+        campaign = null;
+        saveCampaign(null);
+        showTitle();
+      },
     },
-    onPlay: () => startGame(courtIndex),
-  });
+  );
 }
 
-function startGame(i) {
+function startGame(level) {
   clearTimers();
   audio.ensure();
-  if (i !== courtIndex || !arena) loadCourt(i);
+  if (!campaign) {
+    campaign = newCampaign();
+    saveCampaign(campaign);
+  }
+  loadLevel(level ?? campaign.level);
   pressure = new Pressure(court);
   G = {
     shot: 1,
@@ -296,15 +324,30 @@ function finish() {
   };
   data.grade = computeGrade(data);
   data.quote = pickQuote(kind);
+  data.level = court.level;
+  data.total = court.total;
+  data.passed = passed(data);
   saveBest(court.id, data.grade);
+  // progrés de la campanya: superar la pista que toca obre la següent
+  const lvl = court.level;
+  if (data.passed) {
+    const prev = campaign.grades[court.id];
+    if (!prev || GRADE_ORDER.indexOf(data.grade) < GRADE_ORDER.indexOf(prev)) campaign.grades[court.id] = data.grade;
+    if (lvl === campaign.level) {
+      if (lvl === campaign.order.length - 1) campaign.done = true;
+      else campaign.level++;
+    }
+    saveCampaign(campaign);
+  }
+  data.campaignDone = data.passed && campaign.done && lvl === campaign.order.length - 1;
   state = 'result';
   stateT = 0;
   later(
     () =>
       ui.showResult(data, {
-        hasNext: courtIndex < COURTS.length - 1,
-        onRetry: () => startGame(courtIndex),
-        onNext: () => startGame(courtIndex + 1),
+        hasNext: data.passed && !campaign.done && campaign.level > lvl,
+        onRetry: () => startGame(lvl),
+        onNext: () => startGame(campaign.level),
         onMenu: () => showTitle(),
       }),
     kind === 'win' ? 1700 : 1100,
@@ -510,12 +553,16 @@ renderer.setAnimationLoop((t) => {
 // arrencada
 audio.loadVoices();
 Promise.all(["600", "700", "800"].map((w) => document.fonts?.load(`${w} 64px "Barlow Condensed"`))).catch(() => {}).then(() => {
-  loadCourt(0);
+  bootCourt();
   showTitle();
 });
 if (!document.fonts) {
-  loadCourt(0);
+  bootCourt();
   showTitle();
+}
+function bootCourt() {
+  if (campaign) loadLevel(campaign.level);
+  else loadCourt(COURTS[0].id, 0);
 }
 // per a proves des de la consola (només en desenvolupament)
 if (import.meta.env.DEV) window.__pressure = { shoot, startGame,  get state() { return state; }, get pressure() { return pressure; }, get G() { return G; }, ball, HOOP };
