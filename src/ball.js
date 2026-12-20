@@ -19,44 +19,107 @@ export function launchVelocity(from, speed, yawRad, theta = LAUNCH_ANGLE, out = 
   return out.set(Math.sin(heading) * h, Math.sin(theta) * speed, Math.cos(heading) * h);
 }
 
+// Pilota de competició: pell taronja-marró granulada, costures negres fines
+// i retolació blava i groga (nom del joc + insígnia genèrica, sense marques reals).
+// Textura equirectangular: u = 0.25 és la cara que mira la càmera quan la tens a les mans.
 function ballTexture() {
+  const W = 1024;
+  const H = 512;
   const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 256;
+  c.width = W;
+  c.height = H;
   const g = c.getContext('2d');
-  // pilota de la competició catalana: pell marró amb panells blaus alterns
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#9a5530');
-  grad.addColorStop(1, '#874726');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 512, 256);
-  g.fillStyle = '#1f4f9e';
-  for (const [x, y] of [[0, 0], [256, 0], [128, 128], [384, 128]]) g.fillRect(x, y, 128, 128);
-  for (let i = 0; i < 2500; i++) {
-    g.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`;
-    g.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
-  }
-  g.strokeStyle = '#15100e';
-  g.lineWidth = 7;
-  g.beginPath();
-  g.moveTo(0, 128);
-  g.lineTo(512, 128);
-  g.moveTo(128, 0);
-  g.lineTo(128, 256);
-  g.moveTo(384, 0);
-  g.lineTo(384, 256);
-  g.stroke();
-  for (const off of [0, 256]) {
+  // grà de la pell: fix per a cada partida
+  const grain = Array.from({ length: 9000 }, () => [Math.random() * W, Math.random() * H, Math.random()]);
+  const draw = () => {
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#cf7033');
+    grad.addColorStop(0.5, '#c3632a');
+    grad.addColorStop(1, '#b45823');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+    for (const [x, y, k] of grain) {
+      g.fillStyle = k > 0.5 ? `rgba(255,220,180,${(k - 0.5) * 0.12})` : `rgba(60,20,0,${k * 0.16})`;
+      g.fillRect(x, y, 2, 2);
+    }
+    // costures
+    g.strokeStyle = '#17110e';
+    g.lineWidth = 5;
+    g.lineCap = 'round';
     g.beginPath();
-    for (let y = 0; y <= 256; y += 4) {
-      const x = off + 128 + Math.sin((y / 256) * Math.PI) * 70 * (off ? -1 : 1);
-      if (y === 0) g.moveTo(x - 64, y);
-      g.lineTo(x - 64 + (off ? 128 : 0), y);
+    g.moveTo(0, H / 2);
+    g.lineTo(W, H / 2);
+    for (const x of [0, W / 2, W]) {
+      g.moveTo(x, 0);
+      g.lineTo(x, H);
     }
     g.stroke();
-  }
+    // arcs de dalt i de baix a cada meitat (es veuen com corbes sobre i sota la retolació)
+    const A = 0.34 * (H / 2);
+    for (const off of [0, W / 2]) {
+      for (const dir of [1, -1]) {
+        g.beginPath();
+        for (let i = 0; i <= 64; i++) {
+          const x = off + (i / 64) * (W / 2);
+          const y = dir > 0 ? A * Math.sin((i / 64) * Math.PI) : H - A * Math.sin((i / 64) * Math.PI);
+          if (i === 0) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+    }
+    // retolació a les dues cares
+    for (const cx of [W / 4, (3 * W) / 4]) {
+      // nom del joc en blau amb filet groc
+      g.save();
+      g.translate(cx, H * 0.36);
+      g.scale(1, 1.15);
+      g.font = 'italic 800 86px "Barlow Condensed", "Arial Black", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineJoin = 'round';
+      g.lineWidth = 7;
+      g.strokeStyle = '#f2c230';
+      g.strokeText('PRESSURE', 0, 0);
+      g.fillStyle = '#1f4fbf';
+      g.fillText('PRESSURE', 0, 0);
+      g.restore();
+      // insígnia: cercle blau amb vora groga i una pilota estilitzada
+      const y = H * 0.7;
+      const rx = 52;
+      const ry = 42;
+      g.fillStyle = '#1f4fbf';
+      g.strokeStyle = '#f2c230';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.ellipse(cx, y, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#f2c230';
+      g.beginPath();
+      g.ellipse(cx, y - 6, 20, 17, 0, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#1f4fbf';
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(cx - 20, y - 6);
+      g.lineTo(cx + 20, y - 6);
+      g.moveTo(cx, y - 23);
+      g.lineTo(cx, y + 11);
+      g.stroke();
+      g.fillStyle = '#f2c230';
+      g.font = '800 15px "Barlow Condensed", sans-serif';
+      g.textAlign = 'center';
+      g.fillText('BÀSQUET BASE', cx, y + 28);
+    }
+    tex.needsUpdate = true;
+  };
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  draw();
+  // quan arribi la font, la retolació es torna a pintar amb la tipografia bona
+  document.fonts?.ready.then(draw);
   return tex;
 }
 

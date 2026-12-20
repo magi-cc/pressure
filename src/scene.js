@@ -233,7 +233,10 @@ function buildShooter(group, color) {
   g.font = '800 84px "Barlow Condensed", sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('7', 64, 70);
+  // dorsal a l'atzar (com a les lligues de formació: del 0 al 99, i algun 00)
+  const dorsal = Math.random() < 0.04 ? '00' : String(Math.floor(Math.random() * 100));
+  g.font = `800 ${dorsal.length > 1 ? 76 : 84}px "Barlow Condensed", sans-serif`;
+  g.fillText(dorsal, 64, 70);
   const numTex = new THREE.CanvasTexture(c);
   numTex.colorSpace = THREE.SRGBColorSpace;
   const back = new THREE.MeshStandardMaterial({ map: numTex, roughness: 0.8 });

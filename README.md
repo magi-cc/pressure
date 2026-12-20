@@ -28,7 +28,7 @@ PRESSURE moves that idea to a youth basketball court. Every level is a real spor
 - You have **3 lives**. Each court you don't clear (or where you ask to be subbed out) costs one, and you replay it.
 - The campaign ends when you clear all 17 courts (**champion**) or lose your last life (**eliminated**). Only then do you get the campaign report card (*Acta de la campanya*): a grade from S+ to F that you can download as a PNG or share.
 - A row of small dots in the HUD shows the courts you've cleared and how many are left. Progress is saved in your browser.
-- The ball is brown with blue panels, inspired by the ball used in the Catalan youth competition.
+- The ball is inspired by the one used in Catalan youth competitions: tan-orange pebbled leather, thin black seams and blue-and-yellow lettering (no real brand logos). Your jersey number is random.
 
 ## Tech
 
