@@ -4,11 +4,12 @@
 // Afegeix frases noves SEMPRE al final de la bossa per no desquadrar els MP3 ja generats.
 export default {
   title: 'PRESSURE',
-  subtitle: 'Dos tirs lliures. Tota la grada mirant.',
+  subtitle: 'Tota la grada mirant.',
   pitch:
-    'Queden 0,0 segons i perdeu d’un punt. Tens dos tirs lliures. Els pares de l’altre equip criden. Els del teu, també (i és pitjor). Si la pressió arriba al 100%, demanes el canvi.',
+    'Queden 0,0 segons i perdeu d’un punt. Ets a la línia de tirs lliures. Els pares de l’altre equip criden. Els del teu, també (i és pitjor). Si la pressió arriba al 100%, demanes el canvi.',
   howto_touch: 'Arrossega cap avall per carregar, de costat per apuntar i deixa anar per tirar.',
   ghost: 'arrossega i deixa anar',
+  staff: { coach_rival: 'Miguel · entrenador rival', coach_own: 'El teu entrenador' },
   howto_keys: 'Teclat: mantén ESPAI per carregar i deixa anar per tirar, ← → per apuntar, mantén R per respirar.',
   howto_breathe: 'Respirar baixa la pressió… però el rellotge dels 5 segons no s’atura.',
   choose_court: 'Tria pista',
@@ -181,6 +182,27 @@ export default {
     ref: [
       ['ref', 'Dos tirs lliures.', 'shout'],
       ['ref', 'Últim tir.', 'shout'],
+    ],
+    // a partir de les pistes de nivell Mitjà: l'àrbitre i els entrenadors baixen a la pista i diuen disbarats
+    staff: [
+      ['ref', 'Tens cinc segons. O sis. Avui no m’he portat el rellotge.', 'shout'],
+      ['ref', 'Senyora, l’entrepà no es pot llançar a la pista!', 'shout'],
+      ['ref', 'Silenci a la grada! Bé, una mica de soroll sí, que si no m’adormo.', 'shout'],
+      ['ref', 'Que consti que jo també estic nerviós, eh!', 'shout'],
+      ['ref', 'Aquesta línia sempre ha estat tan torta?', 'shout'],
+      ['ref', 'Si la fiques, ningú ha vist res. Si la falles, tampoc.', 'shout'],
+      ['coach_own', 'Flexiona! Però no tant! Bé, una mica!', 'shout'],
+      ['coach_own', 'Tira com a l’entrenament! Ah, no, que allà tampoc les fiques.', 'facepalm'],
+      ['coach_own', 'Mira l’anella, no la teva mare!', 'shout'],
+      ['coach_own', 'Si la fiques, pizza per a tothom! Paga el teu pare.', 'cheer'],
+      ['coach_own', 'Respira pel nas! Pel nas, no per les orelles!', 'shout'],
+      ['coach_own', 'Fes-ho com al vídeo que vaig penjar al grup! El del gat no, l’altre!', 'shout'],
+      ['coach_rival', 'Àrbitre! Aquest nen trepitja la línia amb el pensament!', 'shout'],
+      ['coach_rival', 'Defensa, defensa! Ah, que és un tir lliure.', 'facepalm'],
+      ['coach_rival', 'Àrbitre, aquesta pilota està massa inflada!', 'shout'],
+      ['coach_rival', 'Temps mort! Com que no me’n queden? Doncs un de petitet!', 'shout'],
+      ['coach_rival', 'Tranquil, eh. Tranquil·líssim. Superrelaxat. Molt i molt tranquil.', 'wave'],
+      ['coach_rival', 'Nois, mireu-lo fixament. Més fixament. Sense parpellejar!', 'shout'],
     ],
   },
 };

@@ -27,6 +27,7 @@ PRESSURE moves that idea to a youth basketball court. Every level is a real spor
 - Make **at least one** of the two free throws to clear a court and move on to the next, harder one.
 - You have **3 lives**. Each court you don't clear (or where you ask to be subbed out) costs one, and you replay it.
 - The campaign ends when you clear all 17 courts (**champion**) or lose your last life (**eliminated**). Only then do you get the campaign report card (*Acta de la campanya*): a grade from S+ to F that you can download as a PNG or share.
+- From the *Medium* courts on, the referee and both coaches (the rival one is Miguel) step onto the court and shout nonsense of their own.
 - A row of small dots in the HUD shows the courts you've cleared and how many are left. Progress is saved in your browser.
 - The ball is inspired by the one used in Catalan youth competitions: tan-orange pebbled leather, thin black seams and blue-and-yellow lettering (no real brand logos). Your jersey number is random.
 

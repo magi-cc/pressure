@@ -72,6 +72,8 @@ function loadCourt(id, level) {
     disposeGroup(arena.group);
   }
   arena = buildArena(court, renderer);
+  // a les pistes fàcils, la pista és teva; des del nivell Mitjà hi baixen l'àrbitre i els entrenadors
+  arena.staff.group.visible = court.difficulty !== 'easy';
   scene.add(arena.group);
   crowd = new Crowd(arena.seats, court);
   crowd.camera = camera;
@@ -208,7 +210,6 @@ function startGame(level) {
   crowd.setMode('idle');
   setState('intro');
   audio.whistle(true);
-  refSay(0);
 }
 
 function setState(s) {
@@ -254,10 +255,14 @@ function shoot(power, aim) {
 }
 
 function say(line) {
-  const team = line.who.split('_')[0];
-  const sp = team === 'ref' ? null : crowd.pick(line.who);
+  const [a, b] = line.who.split('_');
+  const team = a === 'coach' ? b : a;
+  const person = arena?.staff.group.visible ? arena.staff[line.who] : null;
+  const sp = person || a === 'ref' || a === 'coach' ? null : crowd.pick(line.who);
   if (sp) sp.act(line.action, 1.9);
-  ui.bubble(line.text, team, sp ? sp.head : null, team === 'ref' ? 1.6 : 2.4);
+  if (person) person.talk = 1.8;
+  const long = line.text.length > 40;
+  ui.bubble(line.text, team, person?.head || sp?.head || null, a === 'ref' && !person ? 1.6 : long ? 3.8 : 2.4, a === 'coach' ? t('staff.' + line.who) : '');
   audio.say(line.id);
   return line;
 }
@@ -267,6 +272,15 @@ function refSay(i) {
 }
 
 function crowdShout() {
+  // des del nivell Mitjà, de tant en tant parla l'àrbitre o un entrenador
+  if (arena.staff.group.visible && Math.random() < 0.25) {
+    const line = say(pickLine('staff'));
+    if (G.spikeCD <= 0 && line.who !== 'ref') {
+      pressure.add(line.who === 'coach_rival' ? SPIKES.shoutRival : SPIKES.shoutOwn);
+      G.spikeCD = 1.2;
+    }
+    return;
+  }
   const rival = Math.random() < court.rivalShare;
   const line = say(pickLine(rival ? 'idle_rival' : 'idle_own'));
   if (G.spikeCD <= 0) {
@@ -463,6 +477,7 @@ function update(dt) {
   audio.setCrowd(crowdLevel);
   if (crowd) crowd.update(dt, time, state === 'aim' || state === 'intro' ? w : 0);
   animateShooter(dt);
+  animateStaff(dt);
   animateNet(dt);
   updateCamera(dt, w);
   ui.updateBubbles(dt, camera);
@@ -474,6 +489,21 @@ function tickShouts(dt) {
   if (G.nextShout <= 0) {
     crowdShout();
     G.nextShout = rand(court.shoutEvery) * (1 - 0.3 * pressure.wobble);
+  }
+}
+
+/** Àrbitre i entrenadors: es balancegen i gesticulen mentre parlen. */
+function animateStaff(dt) {
+  if (!arena?.staff.group.visible) return;
+  for (const who of ['ref', 'coach_own', 'coach_rival']) {
+    const p = arena.staff[who];
+    p.talk = Math.max(0, p.talk - dt);
+    const k = Math.min(1, p.talk * 2);
+    const ph = time * 7 + (who.length * 1.7);
+    p.arms[1].rotation.x = damp(p.arms[1].rotation.x, -k * (1.6 + 0.5 * Math.sin(ph)), 10, dt);
+    p.arms[0].rotation.z = damp(p.arms[0].rotation.z, who === 'ref' ? 0 : -0.25 - k * 0.3, 10, dt);
+    p.root.position.y = Math.abs(Math.sin(ph * 0.5)) * 0.04 * k;
+    p.head.rotation.y = Math.sin(time * 0.6 + who.length) * 0.3;
   }
 }
 
@@ -597,4 +627,4 @@ function bootCourt() {
   else loadCourt(COURTS[0].id, 0);
 }
 // per a proves des de la consola (només en desenvolupament)
-if (import.meta.env.DEV) window.__pressure = { shoot, startGame,  get state() { return state; }, get pressure() { return pressure; }, get G() { return G; }, ball, HOOP };
+if (import.meta.env.DEV) window.__pressure = { shoot, startGame,  get state() { return state; }, get pressure() { return pressure; }, get G() { return G; }, ball, HOOP, camera, get arena() { return arena; } };

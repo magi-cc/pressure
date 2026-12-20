@@ -278,8 +278,9 @@ export class UI {
   }
 
   // ---------- bafarades ----------
-  bubble(text, team, anchor, dur = 2.4) {
-    const el = h(`<div class="bubble ${team}"><span>${esc(text)}</span></div>`);
+  bubble(text, team, anchor, dur = 2.4, name = '') {
+    const tag = name ? `<b class="who">${esc(name)}</b>` : '';
+    const el = h(`<div class="bubble ${team}">${tag}<span>${esc(text)}</span></div>`);
     $('#bubbles', this.root).appendChild(el);
     const b = { el, anchor, ttl: dur };
     this.bubbles.push(b);

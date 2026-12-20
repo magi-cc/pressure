@@ -264,6 +264,63 @@ function buildShooter(group, color) {
   return { root, torso, arms, legs: [legL, legR], head };
 }
 
+/** Persona de peu a la pista (àrbitre o entrenador). top: material o textura de la samarreta. */
+function buildStanding(group, { top, legs, x, z, faceTo = new THREE.Vector3(0, 0, FT_Z), scale = 1, clipboard = false }) {
+  const root = new THREE.Group();
+  root.position.set(x, 0, z);
+  root.scale.setScalar(scale);
+  root.lookAt(faceTo.x, 0, faceTo.z);
+  group.add(root);
+  const skin = mat(['#e0b48f', '#c99470', '#8d5a3b', '#f0c9a5'][Math.floor(Math.random() * 4)]);
+  for (const side of [-1, 1]) {
+    mesh(box(0.13, 0.78, 0.14), legs, side * 0.1, 0.39, 0, root).castShadow = true;
+    mesh(box(0.13, 0.07, 0.24), mat('#1b1b1b'), side * 0.1, 0.035, 0.04, root);
+  }
+  const body = mesh(box(0.4, 0.56, 0.22), top, 0, 1.06, 0, root);
+  body.castShadow = true;
+  const head = mesh(new THREE.SphereGeometry(0.11, 16, 12), skin, 0, 1.47, 0, root);
+  mesh(new THREE.SphereGeometry(0.115, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.4), mat(Math.random() < 0.4 ? '#8c8c8c' : '#2a1d14'), 0, 1.485, -0.005, root);
+  const arms = [];
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(side * 0.25, 1.3, 0);
+    root.add(arm);
+    mesh(box(0.09, 0.56, 0.09), top, 0, -0.27, 0, arm);
+    arm.userData.side = side;
+    arms.push(arm);
+  }
+  if (clipboard) {
+    const cb = mesh(box(0.2, 0.28, 0.02), mat('#d9d4c4'), 0, -0.5, 0.08, arms[0]);
+    cb.rotation.x = -0.4;
+  }
+  return { root, head, arms, talk: 0 };
+}
+
+/** Àrbitre (samarreta grisa amb ratlles) i els dos entrenadors (xandall de cada equip).
+ *  Posicions triades perquè es vegin fins i tot amb el mòbil en vertical (la vista més estreta). */
+function buildStaff(group, court) {
+  const staff = new THREE.Group();
+  group.add(staff);
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b9bcc2';
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = '#151515';
+  for (let x = 0; x < 64; x += 16) g.fillRect(x, 0, 7, 64);
+  const stripes = new THREE.CanvasTexture(c);
+  stripes.colorSpace = THREE.SRGBColorSpace;
+  const refTop = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.8 });
+  const black = mat('#1d1d20');
+  return {
+    group: staff,
+    ref: buildStanding(staff, { top: refTop, legs: black, x: 0.95, z: 2.7 }),
+    coach_own: buildStanding(staff, { top: mat(court.ownColor), legs: mat(court.ownColor), x: -2.05, z: -1.4, clipboard: true }),
+    coach_rival: buildStanding(staff, { top: mat(court.rivalColor), legs: mat(court.rivalAccent), x: 2.3, z: -1.6, clipboard: true }),
+  };
+}
+
 function buildStands(group, court) {
   const seats = [];
   const wood = mat('#6b4a2e');
@@ -418,11 +475,12 @@ export function buildArena(court, renderer) {
   const { hoop, net } = buildHoop(group);
   const seats = buildStands(group, court);
   const shooter = buildShooter(group, court.ownColor);
+  const staff = buildStaff(group, court);
 
   // banqueta (on fuges)
   mesh(box(0.45, 0.45, 3.2), mat('#2d3340'), 7.9, 0.23, 8.2, group);
 
-  return { group, hoop, net, seats, shooter };
+  return { group, hoop, net, seats, shooter, staff };
 }
 
 export function disposeGroup(group) {
